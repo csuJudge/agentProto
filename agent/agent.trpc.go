@@ -47,6 +47,8 @@ type AgentServerService interface {
 	QueryTeacherSessionDetail(ctx context.Context, req *QueryTeacherSessionDetailReq) (*QueryTeacherSessionDetailRsp, error)
 	// QueryTeacherKnowledgeGapList QueryTeacherKnowledgeGapList 查询教师端知识薄弱点列表
 	QueryTeacherKnowledgeGapList(ctx context.Context, req *QueryTeacherKnowledgeGapListReq) (*QueryTeacherKnowledgeGapListRsp, error)
+	// QueryTeacherStrategyEffectList QueryTeacherStrategyEffectList 查询教师端引导策略与提示版本、模型的效果对比
+	QueryTeacherStrategyEffectList(ctx context.Context, req *QueryTeacherStrategyEffectListReq) (*QueryTeacherStrategyEffectListRsp, error)
 }
 
 func AgentServerService_SocraticAsk_Handler(svr interface{}, ctx context.Context, f server.FilterFunc) (interface{}, error) {
@@ -268,6 +270,24 @@ func AgentServerService_QueryTeacherKnowledgeGapList_Handler(svr interface{}, ct
 	return rsp, nil
 }
 
+func AgentServerService_QueryTeacherStrategyEffectList_Handler(svr interface{}, ctx context.Context, f server.FilterFunc) (interface{}, error) {
+	req := &QueryTeacherStrategyEffectListReq{}
+	filters, err := f(req)
+	if err != nil {
+		return nil, err
+	}
+	handleFunc := func(ctx context.Context, reqbody interface{}) (interface{}, error) {
+		return svr.(AgentServerService).QueryTeacherStrategyEffectList(ctx, reqbody.(*QueryTeacherStrategyEffectListReq))
+	}
+
+	var rsp interface{}
+	rsp, err = filters.Filter(ctx, req, handleFunc)
+	if err != nil {
+		return nil, err
+	}
+	return rsp, nil
+}
+
 // AgentServerServer_ServiceDesc descriptor for server.RegisterService.
 var AgentServerServer_ServiceDesc = server.ServiceDesc{
 	ServiceName:  "oj.agent.AgentServer",
@@ -317,6 +337,10 @@ var AgentServerServer_ServiceDesc = server.ServiceDesc{
 		{
 			Name: "/oj.agent.AgentServer/QueryTeacherKnowledgeGapList",
 			Func: AgentServerService_QueryTeacherKnowledgeGapList_Handler,
+		},
+		{
+			Name: "/oj.agent.AgentServer/QueryTeacherStrategyEffectList",
+			Func: AgentServerService_QueryTeacherStrategyEffectList_Handler,
 		},
 	},
 	Streams: []server.StreamDesc{
@@ -403,6 +427,11 @@ func (s *UnimplementedAgentServer) QueryTeacherKnowledgeGapList(ctx context.Cont
 	return nil, errors.New("rpc QueryTeacherKnowledgeGapList of service AgentServer is not implemented")
 }
 
+// QueryTeacherStrategyEffectList QueryTeacherStrategyEffectList 查询教师端引导策略与提示版本、模型的效果对比
+func (s *UnimplementedAgentServer) QueryTeacherStrategyEffectList(ctx context.Context, req *QueryTeacherStrategyEffectListReq) (*QueryTeacherStrategyEffectListRsp, error) {
+	return nil, errors.New("rpc QueryTeacherStrategyEffectList of service AgentServer is not implemented")
+}
+
 // END --------------------------------- Default Unimplemented Server Service --------------------------------- END
 
 // END ======================================= Server Service Definition ======================================= END
@@ -438,6 +467,8 @@ type AgentServerClientProxy interface {
 	QueryTeacherSessionDetail(ctx context.Context, req *QueryTeacherSessionDetailReq, opts ...client.Option) (rsp *QueryTeacherSessionDetailRsp, err error)
 	// QueryTeacherKnowledgeGapList QueryTeacherKnowledgeGapList 查询教师端知识薄弱点列表
 	QueryTeacherKnowledgeGapList(ctx context.Context, req *QueryTeacherKnowledgeGapListReq, opts ...client.Option) (rsp *QueryTeacherKnowledgeGapListRsp, err error)
+	// QueryTeacherStrategyEffectList QueryTeacherStrategyEffectList 查询教师端引导策略与提示版本、模型的效果对比
+	QueryTeacherStrategyEffectList(ctx context.Context, req *QueryTeacherStrategyEffectListReq, opts ...client.Option) (rsp *QueryTeacherStrategyEffectListRsp, err error)
 }
 
 type AgentServerClientProxyImpl struct {
@@ -715,6 +746,26 @@ func (c *AgentServerClientProxyImpl) QueryTeacherKnowledgeGapList(ctx context.Co
 	callopts = append(callopts, c.opts...)
 	callopts = append(callopts, opts...)
 	rsp := &QueryTeacherKnowledgeGapListRsp{}
+	if err := c.client.Invoke(ctx, req, rsp, callopts...); err != nil {
+		return nil, err
+	}
+	return rsp, nil
+}
+
+func (c *AgentServerClientProxyImpl) QueryTeacherStrategyEffectList(ctx context.Context, req *QueryTeacherStrategyEffectListReq, opts ...client.Option) (*QueryTeacherStrategyEffectListRsp, error) {
+	ctx, msg := codec.WithCloneMessage(ctx)
+	defer codec.PutBackMessage(msg)
+	msg.WithClientRPCName("/oj.agent.AgentServer/QueryTeacherStrategyEffectList")
+	msg.WithCalleeServiceName(AgentServerServer_ServiceDesc.ServiceName)
+	msg.WithCalleeApp("")
+	msg.WithCalleeServer("")
+	msg.WithCalleeService("AgentServer")
+	msg.WithCalleeMethod("QueryTeacherStrategyEffectList")
+	msg.WithSerializationType(codec.SerializationTypePB)
+	callopts := make([]client.Option, 0, len(c.opts)+len(opts))
+	callopts = append(callopts, c.opts...)
+	callopts = append(callopts, opts...)
+	rsp := &QueryTeacherStrategyEffectListRsp{}
 	if err := c.client.Invoke(ctx, req, rsp, callopts...); err != nil {
 		return nil, err
 	}

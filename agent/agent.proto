@@ -32,6 +32,8 @@ service AgentServer {
   rpc QueryTeacherSessionDetail(QueryTeacherSessionDetailReq) returns (QueryTeacherSessionDetailRsp) {}
   // QueryTeacherKnowledgeGapList 查询教师端知识薄弱点列表
   rpc QueryTeacherKnowledgeGapList(QueryTeacherKnowledgeGapListReq) returns (QueryTeacherKnowledgeGapListRsp) {}
+  // QueryTeacherStrategyEffectList 查询教师端引导策略与提示版本、模型的效果对比
+  rpc QueryTeacherStrategyEffectList(QueryTeacherStrategyEffectListReq) returns (QueryTeacherStrategyEffectListRsp) {}
 }
 
 message SocraticAskReq {
@@ -311,6 +313,10 @@ message QueryTeacherSessionDetailRsp {
   int32 total = 5;    // 会话内消息总数
   bool hasMore = 6;   // 是否还有下一页
   TeacherSessionEffectTask effectTask = 7; // 会话对应的教学效果任务状态；无任务时为空
+  repeated string strategyTrace = 8;    // Agent 策略轨迹，按对话轮次顺序，与消息轮次对齐
+  repeated PlanStep planSteps = 9;       // 本会话的引导计划步骤；未启用计划时为空
+  int32 planCurrentStep = 10;            // 引导计划当前步骤号，从 1 开始；未启用或已完成为 0
+  repeated StudentMisconception misconceptions = 11; // 该学生本题的迷思台账，按种类再轮次排序
 }
 
 message TeacherSessionEffectTask {
@@ -437,4 +443,51 @@ message StudentWeeklyReportItem {
   StudentWeeklyOverview overview = 4;    // 该周概览
   int32 weakPointCount = 5;              // 该周薄弱点条数
   bool aiSummaryAvailable = 6;           // 该周是否已生成 AI 总结
+}
+
+// QueryTeacherStrategyEffectListReq 教师端策略效果对比查询请求
+message QueryTeacherStrategyEffectListReq {
+  int32 teacherID = 1;   // 教师编号
+  int32 classID = 2;     // 班级编号，用于教师权限校验；0 表示不限制
+  int32 userID = 3;      // 学生编号；0 表示不限制
+  string startDate = 4;  // 统计起始日期，格式 YYYY-MM-DD，闭区间；空表示不限制
+  string endDate = 5;    // 统计结束日期，格式 YYYY-MM-DD，闭区间；空表示不限制
+  int32 page = 6;        // 页码，从 1 开始
+  int32 limit = 7;       // 每页条数；0 使用默认值
+}
+
+// StrategyEffectItem 一个（策略, prompt 版本, 模型）组合桶的计数；比率由调用方用计数相除
+message StrategyEffectItem {
+  string strategy = 1;                  // 主要引导策略
+  string promptVersion = 2;             // 会话内出现过的提示词版本，逗号分隔
+  string modelName = 3;                 // 会话内出现过的应答模型，逗号分隔
+  int32 sessionCount = 4;               // 会话数
+  int32 acCount = 5;                    // 最终通过 AC 的会话数
+  int32 effectiveGuidanceCount = 6;     // 判定为有效引导的会话数
+  int32 turnTotal = 7;                  // 对话轮数合计
+  int32 selfExplanationScoreTotal = 8;  // 自我解释得分合计
+}
+
+// QueryTeacherStrategyEffectListRsp 教师端策略效果对比响应
+message QueryTeacherStrategyEffectListRsp {
+  string message = 1;               // 返回信息
+  int32 code = 2;                   // 返回码
+  repeated StrategyEffectItem items = 3; // 效果对比行，按会话数倒序
+  int32 total = 4;                  // 分组总数
+  bool hasMore = 5;                 // 是否还有下一页
+}
+
+// PlanStep 引导计划的一步
+message PlanStep {
+  string goal = 1;   // 这一步要让学生想清楚什么
+  string check = 2;  // 学生做到什么才算这一步完成
+  int32 status = 3;  // 1=待做 2=进行中 3=已完成
+}
+
+// StudentMisconception 学生迷思台账的一条
+message StudentMisconception {
+  int32 kind = 1;            // 1=学生当前仍坚持的假设 2=学生自己试过且已排除 3=给过但学生表示无效
+  string content = 2;        // 迷思内容
+  string knowledgeName = 3;  // 关联知识点名称；无关联为空
+  int32 sourceTurn = 4;      // 记录时的对话轮次
 }

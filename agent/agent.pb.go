@@ -7,11 +7,12 @@
 package agent
 
 import (
-	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
-	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
+
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 )
 
 const (
@@ -2505,16 +2506,20 @@ func (x *QueryTeacherSessionDetailReq) GetLimit() int32 {
 }
 
 type QueryTeacherSessionDetailRsp struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	Message       string                    `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`       // 返回信息
-	Code          int32                     `protobuf:"varint,2,opt,name=code,proto3" json:"code,omitempty"`            // 返回码
-	Session       *SocraticSession          `protobuf:"bytes,3,opt,name=session,proto3" json:"session,omitempty"`       // 会话状态
-	Messages      []*SocraticMessage        `protobuf:"bytes,4,rep,name=messages,proto3" json:"messages,omitempty"`     // 会话内消息
-	Total         int32                     `protobuf:"varint,5,opt,name=total,proto3" json:"total,omitempty"`          // 会话内消息总数
-	HasMore       bool                      `protobuf:"varint,6,opt,name=hasMore,proto3" json:"hasMore,omitempty"`      // 是否还有下一页
-	EffectTask    *TeacherSessionEffectTask `protobuf:"bytes,7,opt,name=effectTask,proto3" json:"effectTask,omitempty"` // 会话对应的教学效果任务状态；无任务时为空
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState    `protogen:"open.v1"`
+	Message         string                    `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`                   // 返回信息
+	Code            int32                     `protobuf:"varint,2,opt,name=code,proto3" json:"code,omitempty"`                        // 返回码
+	Session         *SocraticSession          `protobuf:"bytes,3,opt,name=session,proto3" json:"session,omitempty"`                   // 会话状态
+	Messages        []*SocraticMessage        `protobuf:"bytes,4,rep,name=messages,proto3" json:"messages,omitempty"`                 // 会话内消息
+	Total           int32                     `protobuf:"varint,5,opt,name=total,proto3" json:"total,omitempty"`                      // 会话内消息总数
+	HasMore         bool                      `protobuf:"varint,6,opt,name=hasMore,proto3" json:"hasMore,omitempty"`                  // 是否还有下一页
+	EffectTask      *TeacherSessionEffectTask `protobuf:"bytes,7,opt,name=effectTask,proto3" json:"effectTask,omitempty"`             // 会话对应的教学效果任务状态；无任务时为空
+	StrategyTrace   []string                  `protobuf:"bytes,8,rep,name=strategyTrace,proto3" json:"strategyTrace,omitempty"`       // Agent 策略轨迹，按对话轮次顺序，与消息轮次对齐
+	PlanSteps       []*PlanStep               `protobuf:"bytes,9,rep,name=planSteps,proto3" json:"planSteps,omitempty"`               // 本会话的引导计划步骤；未启用计划时为空
+	PlanCurrentStep int32                     `protobuf:"varint,10,opt,name=planCurrentStep,proto3" json:"planCurrentStep,omitempty"` // 引导计划当前步骤号，从 1 开始；未启用或已完成为 0
+	Misconceptions  []*StudentMisconception   `protobuf:"bytes,11,rep,name=misconceptions,proto3" json:"misconceptions,omitempty"`    // 该学生本题的迷思台账，按种类再轮次排序
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *QueryTeacherSessionDetailRsp) Reset() {
@@ -2592,6 +2597,34 @@ func (x *QueryTeacherSessionDetailRsp) GetHasMore() bool {
 func (x *QueryTeacherSessionDetailRsp) GetEffectTask() *TeacherSessionEffectTask {
 	if x != nil {
 		return x.EffectTask
+	}
+	return nil
+}
+
+func (x *QueryTeacherSessionDetailRsp) GetStrategyTrace() []string {
+	if x != nil {
+		return x.StrategyTrace
+	}
+	return nil
+}
+
+func (x *QueryTeacherSessionDetailRsp) GetPlanSteps() []*PlanStep {
+	if x != nil {
+		return x.PlanSteps
+	}
+	return nil
+}
+
+func (x *QueryTeacherSessionDetailRsp) GetPlanCurrentStep() int32 {
+	if x != nil {
+		return x.PlanCurrentStep
+	}
+	return 0
+}
+
+func (x *QueryTeacherSessionDetailRsp) GetMisconceptions() []*StudentMisconception {
+	if x != nil {
+		return x.Misconceptions
 	}
 	return nil
 }
@@ -3716,6 +3749,407 @@ func (x *StudentWeeklyReportItem) GetAiSummaryAvailable() bool {
 	return false
 }
 
+// QueryTeacherStrategyEffectListReq 教师端策略效果对比查询请求
+type QueryTeacherStrategyEffectListReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TeacherID     int32                  `protobuf:"varint,1,opt,name=teacherID,proto3" json:"teacherID,omitempty"` // 教师编号
+	ClassID       int32                  `protobuf:"varint,2,opt,name=classID,proto3" json:"classID,omitempty"`     // 班级编号，用于教师权限校验；0 表示不限制
+	UserID        int32                  `protobuf:"varint,3,opt,name=userID,proto3" json:"userID,omitempty"`       // 学生编号；0 表示不限制
+	StartDate     string                 `protobuf:"bytes,4,opt,name=startDate,proto3" json:"startDate,omitempty"`  // 统计起始日期，格式 YYYY-MM-DD，闭区间；空表示不限制
+	EndDate       string                 `protobuf:"bytes,5,opt,name=endDate,proto3" json:"endDate,omitempty"`      // 统计结束日期，格式 YYYY-MM-DD，闭区间；空表示不限制
+	Page          int32                  `protobuf:"varint,6,opt,name=page,proto3" json:"page,omitempty"`           // 页码，从 1 开始
+	Limit         int32                  `protobuf:"varint,7,opt,name=limit,proto3" json:"limit,omitempty"`         // 每页条数；0 使用默认值
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QueryTeacherStrategyEffectListReq) Reset() {
+	*x = QueryTeacherStrategyEffectListReq{}
+	mi := &file_agent_agent_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QueryTeacherStrategyEffectListReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QueryTeacherStrategyEffectListReq) ProtoMessage() {}
+
+func (x *QueryTeacherStrategyEffectListReq) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_agent_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QueryTeacherStrategyEffectListReq.ProtoReflect.Descriptor instead.
+func (*QueryTeacherStrategyEffectListReq) Descriptor() ([]byte, []int) {
+	return file_agent_agent_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *QueryTeacherStrategyEffectListReq) GetTeacherID() int32 {
+	if x != nil {
+		return x.TeacherID
+	}
+	return 0
+}
+
+func (x *QueryTeacherStrategyEffectListReq) GetClassID() int32 {
+	if x != nil {
+		return x.ClassID
+	}
+	return 0
+}
+
+func (x *QueryTeacherStrategyEffectListReq) GetUserID() int32 {
+	if x != nil {
+		return x.UserID
+	}
+	return 0
+}
+
+func (x *QueryTeacherStrategyEffectListReq) GetStartDate() string {
+	if x != nil {
+		return x.StartDate
+	}
+	return ""
+}
+
+func (x *QueryTeacherStrategyEffectListReq) GetEndDate() string {
+	if x != nil {
+		return x.EndDate
+	}
+	return ""
+}
+
+func (x *QueryTeacherStrategyEffectListReq) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *QueryTeacherStrategyEffectListReq) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+// StrategyEffectItem 一个（策略, prompt 版本, 模型）组合桶的计数；比率由调用方用计数相除
+type StrategyEffectItem struct {
+	state                     protoimpl.MessageState `protogen:"open.v1"`
+	Strategy                  string                 `protobuf:"bytes,1,opt,name=strategy,proto3" json:"strategy,omitempty"`                                    // 主要引导策略
+	PromptVersion             string                 `protobuf:"bytes,2,opt,name=promptVersion,proto3" json:"promptVersion,omitempty"`                          // 会话内出现过的提示词版本，逗号分隔
+	ModelName                 string                 `protobuf:"bytes,3,opt,name=modelName,proto3" json:"modelName,omitempty"`                                  // 会话内出现过的应答模型，逗号分隔
+	SessionCount              int32                  `protobuf:"varint,4,opt,name=sessionCount,proto3" json:"sessionCount,omitempty"`                           // 会话数
+	AcCount                   int32                  `protobuf:"varint,5,opt,name=acCount,proto3" json:"acCount,omitempty"`                                     // 最终通过 AC 的会话数
+	EffectiveGuidanceCount    int32                  `protobuf:"varint,6,opt,name=effectiveGuidanceCount,proto3" json:"effectiveGuidanceCount,omitempty"`       // 判定为有效引导的会话数
+	TurnTotal                 int32                  `protobuf:"varint,7,opt,name=turnTotal,proto3" json:"turnTotal,omitempty"`                                 // 对话轮数合计
+	SelfExplanationScoreTotal int32                  `protobuf:"varint,8,opt,name=selfExplanationScoreTotal,proto3" json:"selfExplanationScoreTotal,omitempty"` // 自我解释得分合计
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
+}
+
+func (x *StrategyEffectItem) Reset() {
+	*x = StrategyEffectItem{}
+	mi := &file_agent_agent_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StrategyEffectItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StrategyEffectItem) ProtoMessage() {}
+
+func (x *StrategyEffectItem) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_agent_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StrategyEffectItem.ProtoReflect.Descriptor instead.
+func (*StrategyEffectItem) Descriptor() ([]byte, []int) {
+	return file_agent_agent_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *StrategyEffectItem) GetStrategy() string {
+	if x != nil {
+		return x.Strategy
+	}
+	return ""
+}
+
+func (x *StrategyEffectItem) GetPromptVersion() string {
+	if x != nil {
+		return x.PromptVersion
+	}
+	return ""
+}
+
+func (x *StrategyEffectItem) GetModelName() string {
+	if x != nil {
+		return x.ModelName
+	}
+	return ""
+}
+
+func (x *StrategyEffectItem) GetSessionCount() int32 {
+	if x != nil {
+		return x.SessionCount
+	}
+	return 0
+}
+
+func (x *StrategyEffectItem) GetAcCount() int32 {
+	if x != nil {
+		return x.AcCount
+	}
+	return 0
+}
+
+func (x *StrategyEffectItem) GetEffectiveGuidanceCount() int32 {
+	if x != nil {
+		return x.EffectiveGuidanceCount
+	}
+	return 0
+}
+
+func (x *StrategyEffectItem) GetTurnTotal() int32 {
+	if x != nil {
+		return x.TurnTotal
+	}
+	return 0
+}
+
+func (x *StrategyEffectItem) GetSelfExplanationScoreTotal() int32 {
+	if x != nil {
+		return x.SelfExplanationScoreTotal
+	}
+	return 0
+}
+
+// QueryTeacherStrategyEffectListRsp 教师端策略效果对比响应
+type QueryTeacherStrategyEffectListRsp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`  // 返回信息
+	Code          int32                  `protobuf:"varint,2,opt,name=code,proto3" json:"code,omitempty"`       // 返回码
+	Items         []*StrategyEffectItem  `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`      // 效果对比行，按会话数倒序
+	Total         int32                  `protobuf:"varint,4,opt,name=total,proto3" json:"total,omitempty"`     // 分组总数
+	HasMore       bool                   `protobuf:"varint,5,opt,name=hasMore,proto3" json:"hasMore,omitempty"` // 是否还有下一页
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QueryTeacherStrategyEffectListRsp) Reset() {
+	*x = QueryTeacherStrategyEffectListRsp{}
+	mi := &file_agent_agent_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QueryTeacherStrategyEffectListRsp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QueryTeacherStrategyEffectListRsp) ProtoMessage() {}
+
+func (x *QueryTeacherStrategyEffectListRsp) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_agent_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QueryTeacherStrategyEffectListRsp.ProtoReflect.Descriptor instead.
+func (*QueryTeacherStrategyEffectListRsp) Descriptor() ([]byte, []int) {
+	return file_agent_agent_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *QueryTeacherStrategyEffectListRsp) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *QueryTeacherStrategyEffectListRsp) GetCode() int32 {
+	if x != nil {
+		return x.Code
+	}
+	return 0
+}
+
+func (x *QueryTeacherStrategyEffectListRsp) GetItems() []*StrategyEffectItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *QueryTeacherStrategyEffectListRsp) GetTotal() int32 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *QueryTeacherStrategyEffectListRsp) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
+}
+
+// PlanStep 引导计划的一步
+type PlanStep struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Goal          string                 `protobuf:"bytes,1,opt,name=goal,proto3" json:"goal,omitempty"`      // 这一步要让学生想清楚什么
+	Check         string                 `protobuf:"bytes,2,opt,name=check,proto3" json:"check,omitempty"`    // 学生做到什么才算这一步完成
+	Status        int32                  `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty"` // 1=待做 2=进行中 3=已完成
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlanStep) Reset() {
+	*x = PlanStep{}
+	mi := &file_agent_agent_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanStep) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanStep) ProtoMessage() {}
+
+func (x *PlanStep) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_agent_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanStep.ProtoReflect.Descriptor instead.
+func (*PlanStep) Descriptor() ([]byte, []int) {
+	return file_agent_agent_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *PlanStep) GetGoal() string {
+	if x != nil {
+		return x.Goal
+	}
+	return ""
+}
+
+func (x *PlanStep) GetCheck() string {
+	if x != nil {
+		return x.Check
+	}
+	return ""
+}
+
+func (x *PlanStep) GetStatus() int32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+// StudentMisconception 学生迷思台账的一条
+type StudentMisconception struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          int32                  `protobuf:"varint,1,opt,name=kind,proto3" json:"kind,omitempty"`                  // 1=学生当前仍坚持的假设 2=学生自己试过且已排除 3=给过但学生表示无效
+	Content       string                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`             // 迷思内容
+	KnowledgeName string                 `protobuf:"bytes,3,opt,name=knowledgeName,proto3" json:"knowledgeName,omitempty"` // 关联知识点名称；无关联为空
+	SourceTurn    int32                  `protobuf:"varint,4,opt,name=sourceTurn,proto3" json:"sourceTurn,omitempty"`      // 记录时的对话轮次
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StudentMisconception) Reset() {
+	*x = StudentMisconception{}
+	mi := &file_agent_agent_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StudentMisconception) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StudentMisconception) ProtoMessage() {}
+
+func (x *StudentMisconception) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_agent_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StudentMisconception.ProtoReflect.Descriptor instead.
+func (*StudentMisconception) Descriptor() ([]byte, []int) {
+	return file_agent_agent_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *StudentMisconception) GetKind() int32 {
+	if x != nil {
+		return x.Kind
+	}
+	return 0
+}
+
+func (x *StudentMisconception) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *StudentMisconception) GetKnowledgeName() string {
+	if x != nil {
+		return x.KnowledgeName
+	}
+	return ""
+}
+
+func (x *StudentMisconception) GetSourceTurn() int32 {
+	if x != nil {
+		return x.SourceTurn
+	}
+	return 0
+}
+
 var File_agent_agent_proto protoreflect.FileDescriptor
 
 const file_agent_agent_proto_rawDesc = "" +
@@ -3949,7 +4383,7 @@ const file_agent_agent_proto_rawDesc = "" +
 	"\aclassID\x18\x02 \x01(\x05R\aclassID\x12\x1c\n" +
 	"\tsessionID\x18\x03 \x01(\tR\tsessionID\x12\x12\n" +
 	"\x04page\x18\x04 \x01(\x05R\x04page\x12\x14\n" +
-	"\x05limit\x18\x05 \x01(\x05R\x05limit\"\xac\x02\n" +
+	"\x05limit\x18\x05 \x01(\x05R\x05limit\"\xf6\x03\n" +
 	"\x1cQueryTeacherSessionDetailRsp\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessage\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\x05R\x04code\x123\n" +
@@ -3959,7 +4393,12 @@ const file_agent_agent_proto_rawDesc = "" +
 	"\ahasMore\x18\x06 \x01(\bR\ahasMore\x12B\n" +
 	"\n" +
 	"effectTask\x18\a \x01(\v2\".oj.agent.TeacherSessionEffectTaskR\n" +
-	"effectTask\"\xac\x02\n" +
+	"effectTask\x12$\n" +
+	"\rstrategyTrace\x18\b \x03(\tR\rstrategyTrace\x120\n" +
+	"\tplanSteps\x18\t \x03(\v2\x12.oj.agent.PlanStepR\tplanSteps\x12(\n" +
+	"\x0fplanCurrentStep\x18\n" +
+	" \x01(\x05R\x0fplanCurrentStep\x12F\n" +
+	"\x0emisconceptions\x18\v \x03(\v2\x1e.oj.agent.StudentMisconceptionR\x0emisconceptions\"\xac\x02\n" +
 	"\x18TeacherSessionEffectTask\x12\x16\n" +
 	"\x06taskID\x18\x01 \x01(\x03R\x06taskID\x12\x1c\n" +
 	"\tsessionID\x18\x02 \x01(\tR\tsessionID\x12\x1e\n" +
@@ -4056,7 +4495,41 @@ const file_agent_agent_proto_rawDesc = "" +
 	"\rgeneratedTime\x18\x03 \x01(\tR\rgeneratedTime\x12;\n" +
 	"\boverview\x18\x04 \x01(\v2\x1f.oj.agent.StudentWeeklyOverviewR\boverview\x12&\n" +
 	"\x0eweakPointCount\x18\x05 \x01(\x05R\x0eweakPointCount\x12.\n" +
-	"\x12aiSummaryAvailable\x18\x06 \x01(\bR\x12aiSummaryAvailable*\xbc\x01\n" +
+	"\x12aiSummaryAvailable\x18\x06 \x01(\bR\x12aiSummaryAvailable\"\xd5\x01\n" +
+	"!QueryTeacherStrategyEffectListReq\x12\x1c\n" +
+	"\tteacherID\x18\x01 \x01(\x05R\tteacherID\x12\x18\n" +
+	"\aclassID\x18\x02 \x01(\x05R\aclassID\x12\x16\n" +
+	"\x06userID\x18\x03 \x01(\x05R\x06userID\x12\x1c\n" +
+	"\tstartDate\x18\x04 \x01(\tR\tstartDate\x12\x18\n" +
+	"\aendDate\x18\x05 \x01(\tR\aendDate\x12\x12\n" +
+	"\x04page\x18\x06 \x01(\x05R\x04page\x12\x14\n" +
+	"\x05limit\x18\a \x01(\x05R\x05limit\"\xc6\x02\n" +
+	"\x12StrategyEffectItem\x12\x1a\n" +
+	"\bstrategy\x18\x01 \x01(\tR\bstrategy\x12$\n" +
+	"\rpromptVersion\x18\x02 \x01(\tR\rpromptVersion\x12\x1c\n" +
+	"\tmodelName\x18\x03 \x01(\tR\tmodelName\x12\"\n" +
+	"\fsessionCount\x18\x04 \x01(\x05R\fsessionCount\x12\x18\n" +
+	"\aacCount\x18\x05 \x01(\x05R\aacCount\x126\n" +
+	"\x16effectiveGuidanceCount\x18\x06 \x01(\x05R\x16effectiveGuidanceCount\x12\x1c\n" +
+	"\tturnTotal\x18\a \x01(\x05R\tturnTotal\x12<\n" +
+	"\x19selfExplanationScoreTotal\x18\b \x01(\x05R\x19selfExplanationScoreTotal\"\xb5\x01\n" +
+	"!QueryTeacherStrategyEffectListRsp\x12\x18\n" +
+	"\amessage\x18\x01 \x01(\tR\amessage\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\x05R\x04code\x122\n" +
+	"\x05items\x18\x03 \x03(\v2\x1c.oj.agent.StrategyEffectItemR\x05items\x12\x14\n" +
+	"\x05total\x18\x04 \x01(\x05R\x05total\x12\x18\n" +
+	"\ahasMore\x18\x05 \x01(\bR\ahasMore\"L\n" +
+	"\bPlanStep\x12\x12\n" +
+	"\x04goal\x18\x01 \x01(\tR\x04goal\x12\x14\n" +
+	"\x05check\x18\x02 \x01(\tR\x05check\x12\x16\n" +
+	"\x06status\x18\x03 \x01(\x05R\x06status\"\x8a\x01\n" +
+	"\x14StudentMisconception\x12\x12\n" +
+	"\x04kind\x18\x01 \x01(\x05R\x04kind\x12\x18\n" +
+	"\acontent\x18\x02 \x01(\tR\acontent\x12$\n" +
+	"\rknowledgeName\x18\x03 \x01(\tR\rknowledgeName\x12\x1e\n" +
+	"\n" +
+	"sourceTurn\x18\x04 \x01(\x05R\n" +
+	"sourceTurn*\xbc\x01\n" +
 	"\x10EffectTaskStatus\x12\"\n" +
 	"\x1eEFFECT_TASK_STATUS_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aEFFECT_TASK_STATUS_PENDING\x10\x01\x12\x1e\n" +
@@ -4067,7 +4540,8 @@ const file_agent_agent_proto_rawDesc = "" +
 	"\x19STUDENT_TREND_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10STUDENT_TREND_UP\x10\x01\x12\x16\n" +
 	"\x12STUDENT_TREND_FLAT\x10\x02\x12\x16\n" +
-	"\x12STUDENT_TREND_DOWN\x10\x032\x9d\t\n" +
+	"\x12STUDENT_TREND_DOWN\x10\x032\x9b\n" +
+	"\n" +
 	"\vAgentServer\x12C\n" +
 	"\vSocraticAsk\x12\x18.oj.agent.SocraticAskReq\x1a\x18.oj.agent.SocraticAskRsp\"\x00\x12^\n" +
 	"\x14QuerySocraticSession\x12!.oj.agent.QuerySocraticSessionReq\x1a!.oj.agent.QuerySocraticSessionRsp\"\x00\x12^\n" +
@@ -4081,7 +4555,8 @@ const file_agent_agent_proto_rawDesc = "" +
 	"\x15QueryTeacherDashboard\x12\".oj.agent.QueryTeacherDashboardReq\x1a\".oj.agent.QueryTeacherDashboardRsp\"\x00\x12g\n" +
 	"\x17QueryTeacherSessionList\x12$.oj.agent.QueryTeacherSessionListReq\x1a$.oj.agent.QueryTeacherSessionListRsp\"\x00\x12m\n" +
 	"\x19QueryTeacherSessionDetail\x12&.oj.agent.QueryTeacherSessionDetailReq\x1a&.oj.agent.QueryTeacherSessionDetailRsp\"\x00\x12v\n" +
-	"\x1cQueryTeacherKnowledgeGapList\x12).oj.agent.QueryTeacherKnowledgeGapListReq\x1a).oj.agent.QueryTeacherKnowledgeGapListRsp\"\x00B&Z$github.com/csuJudge/agentProto/agentb\x06proto3"
+	"\x1cQueryTeacherKnowledgeGapList\x12).oj.agent.QueryTeacherKnowledgeGapListReq\x1a).oj.agent.QueryTeacherKnowledgeGapListRsp\"\x00\x12|\n" +
+	"\x1eQueryTeacherStrategyEffectList\x12+.oj.agent.QueryTeacherStrategyEffectListReq\x1a+.oj.agent.QueryTeacherStrategyEffectListRsp\"\x00B&Z$github.com/csuJudge/agentProto/agentb\x06proto3"
 
 var (
 	file_agent_agent_proto_rawDescOnce sync.Once
@@ -4096,49 +4571,54 @@ func file_agent_agent_proto_rawDescGZIP() []byte {
 }
 
 var file_agent_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_agent_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
+var file_agent_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_agent_agent_proto_goTypes = []any{
-	(EffectTaskStatus)(0),                   // 0: oj.agent.EffectTaskStatus
-	(StudentTrendDirection)(0),              // 1: oj.agent.StudentTrendDirection
-	(*SocraticAskReq)(nil),                  // 2: oj.agent.SocraticAskReq
-	(*SocraticAskRsp)(nil),                  // 3: oj.agent.SocraticAskRsp
-	(*SocraticAskChunk)(nil),                // 4: oj.agent.SocraticAskChunk
-	(*QuerySocraticSessionReq)(nil),         // 5: oj.agent.QuerySocraticSessionReq
-	(*QuerySocraticSessionRsp)(nil),         // 6: oj.agent.QuerySocraticSessionRsp
-	(*QuerySocraticHistoryReq)(nil),         // 7: oj.agent.QuerySocraticHistoryReq
-	(*QuerySocraticHistoryRsp)(nil),         // 8: oj.agent.QuerySocraticHistoryRsp
-	(*EndSessionReq)(nil),                   // 9: oj.agent.EndSessionReq
-	(*EndSessionRsp)(nil),                   // 10: oj.agent.EndSessionRsp
-	(*SocraticSession)(nil),                 // 11: oj.agent.SocraticSession
-	(*SocraticMessage)(nil),                 // 12: oj.agent.SocraticMessage
-	(*KnowledgePoint)(nil),                  // 13: oj.agent.KnowledgePoint
-	(*SocraticKnowledgeGap)(nil),            // 14: oj.agent.SocraticKnowledgeGap
-	(*QueryKnowledgeGapListReq)(nil),        // 15: oj.agent.QueryKnowledgeGapListReq
-	(*QueryKnowledgeGapListRsp)(nil),        // 16: oj.agent.QueryKnowledgeGapListRsp
-	(*QueryTeacherDashboardReq)(nil),        // 17: oj.agent.QueryTeacherDashboardReq
-	(*QueryTeacherDashboardRsp)(nil),        // 18: oj.agent.QueryTeacherDashboardRsp
-	(*EffectTaskIssue)(nil),                 // 19: oj.agent.EffectTaskIssue
-	(*TeacherDashboardSummary)(nil),         // 20: oj.agent.TeacherDashboardSummary
-	(*QueryTeacherSessionListReq)(nil),      // 21: oj.agent.QueryTeacherSessionListReq
-	(*QueryTeacherSessionListRsp)(nil),      // 22: oj.agent.QueryTeacherSessionListRsp
-	(*TeacherSessionItem)(nil),              // 23: oj.agent.TeacherSessionItem
-	(*TeacherKnowledgeTrendItem)(nil),       // 24: oj.agent.TeacherKnowledgeTrendItem
-	(*QueryTeacherSessionDetailReq)(nil),    // 25: oj.agent.QueryTeacherSessionDetailReq
-	(*QueryTeacherSessionDetailRsp)(nil),    // 26: oj.agent.QueryTeacherSessionDetailRsp
-	(*TeacherSessionEffectTask)(nil),        // 27: oj.agent.TeacherSessionEffectTask
-	(*QueryTeacherKnowledgeGapListReq)(nil), // 28: oj.agent.QueryTeacherKnowledgeGapListReq
-	(*QueryTeacherKnowledgeGapListRsp)(nil), // 29: oj.agent.QueryTeacherKnowledgeGapListRsp
-	(*TeacherKnowledgeGapItem)(nil),         // 30: oj.agent.TeacherKnowledgeGapItem
-	(*QueryStudentWeeklyReportReq)(nil),     // 31: oj.agent.QueryStudentWeeklyReportReq
-	(*QueryStudentWeeklyReportRsp)(nil),     // 32: oj.agent.QueryStudentWeeklyReportRsp
-	(*StudentWeeklyOverview)(nil),           // 33: oj.agent.StudentWeeklyOverview
-	(*StudentWeeklyWeakPoint)(nil),          // 34: oj.agent.StudentWeeklyWeakPoint
-	(*StudentWeeklyTrendPoint)(nil),         // 35: oj.agent.StudentWeeklyTrendPoint
-	(*StudentWeeklyConceptItem)(nil),        // 36: oj.agent.StudentWeeklyConceptItem
-	(*StudentWeeklyReport)(nil),             // 37: oj.agent.StudentWeeklyReport
-	(*QueryStudentWeeklyReportListReq)(nil), // 38: oj.agent.QueryStudentWeeklyReportListReq
-	(*QueryStudentWeeklyReportListRsp)(nil), // 39: oj.agent.QueryStudentWeeklyReportListRsp
-	(*StudentWeeklyReportItem)(nil),         // 40: oj.agent.StudentWeeklyReportItem
+	(EffectTaskStatus)(0),                     // 0: oj.agent.EffectTaskStatus
+	(StudentTrendDirection)(0),                // 1: oj.agent.StudentTrendDirection
+	(*SocraticAskReq)(nil),                    // 2: oj.agent.SocraticAskReq
+	(*SocraticAskRsp)(nil),                    // 3: oj.agent.SocraticAskRsp
+	(*SocraticAskChunk)(nil),                  // 4: oj.agent.SocraticAskChunk
+	(*QuerySocraticSessionReq)(nil),           // 5: oj.agent.QuerySocraticSessionReq
+	(*QuerySocraticSessionRsp)(nil),           // 6: oj.agent.QuerySocraticSessionRsp
+	(*QuerySocraticHistoryReq)(nil),           // 7: oj.agent.QuerySocraticHistoryReq
+	(*QuerySocraticHistoryRsp)(nil),           // 8: oj.agent.QuerySocraticHistoryRsp
+	(*EndSessionReq)(nil),                     // 9: oj.agent.EndSessionReq
+	(*EndSessionRsp)(nil),                     // 10: oj.agent.EndSessionRsp
+	(*SocraticSession)(nil),                   // 11: oj.agent.SocraticSession
+	(*SocraticMessage)(nil),                   // 12: oj.agent.SocraticMessage
+	(*KnowledgePoint)(nil),                    // 13: oj.agent.KnowledgePoint
+	(*SocraticKnowledgeGap)(nil),              // 14: oj.agent.SocraticKnowledgeGap
+	(*QueryKnowledgeGapListReq)(nil),          // 15: oj.agent.QueryKnowledgeGapListReq
+	(*QueryKnowledgeGapListRsp)(nil),          // 16: oj.agent.QueryKnowledgeGapListRsp
+	(*QueryTeacherDashboardReq)(nil),          // 17: oj.agent.QueryTeacherDashboardReq
+	(*QueryTeacherDashboardRsp)(nil),          // 18: oj.agent.QueryTeacherDashboardRsp
+	(*EffectTaskIssue)(nil),                   // 19: oj.agent.EffectTaskIssue
+	(*TeacherDashboardSummary)(nil),           // 20: oj.agent.TeacherDashboardSummary
+	(*QueryTeacherSessionListReq)(nil),        // 21: oj.agent.QueryTeacherSessionListReq
+	(*QueryTeacherSessionListRsp)(nil),        // 22: oj.agent.QueryTeacherSessionListRsp
+	(*TeacherSessionItem)(nil),                // 23: oj.agent.TeacherSessionItem
+	(*TeacherKnowledgeTrendItem)(nil),         // 24: oj.agent.TeacherKnowledgeTrendItem
+	(*QueryTeacherSessionDetailReq)(nil),      // 25: oj.agent.QueryTeacherSessionDetailReq
+	(*QueryTeacherSessionDetailRsp)(nil),      // 26: oj.agent.QueryTeacherSessionDetailRsp
+	(*TeacherSessionEffectTask)(nil),          // 27: oj.agent.TeacherSessionEffectTask
+	(*QueryTeacherKnowledgeGapListReq)(nil),   // 28: oj.agent.QueryTeacherKnowledgeGapListReq
+	(*QueryTeacherKnowledgeGapListRsp)(nil),   // 29: oj.agent.QueryTeacherKnowledgeGapListRsp
+	(*TeacherKnowledgeGapItem)(nil),           // 30: oj.agent.TeacherKnowledgeGapItem
+	(*QueryStudentWeeklyReportReq)(nil),       // 31: oj.agent.QueryStudentWeeklyReportReq
+	(*QueryStudentWeeklyReportRsp)(nil),       // 32: oj.agent.QueryStudentWeeklyReportRsp
+	(*StudentWeeklyOverview)(nil),             // 33: oj.agent.StudentWeeklyOverview
+	(*StudentWeeklyWeakPoint)(nil),            // 34: oj.agent.StudentWeeklyWeakPoint
+	(*StudentWeeklyTrendPoint)(nil),           // 35: oj.agent.StudentWeeklyTrendPoint
+	(*StudentWeeklyConceptItem)(nil),          // 36: oj.agent.StudentWeeklyConceptItem
+	(*StudentWeeklyReport)(nil),               // 37: oj.agent.StudentWeeklyReport
+	(*QueryStudentWeeklyReportListReq)(nil),   // 38: oj.agent.QueryStudentWeeklyReportListReq
+	(*QueryStudentWeeklyReportListRsp)(nil),   // 39: oj.agent.QueryStudentWeeklyReportListRsp
+	(*StudentWeeklyReportItem)(nil),           // 40: oj.agent.StudentWeeklyReportItem
+	(*QueryTeacherStrategyEffectListReq)(nil), // 41: oj.agent.QueryTeacherStrategyEffectListReq
+	(*StrategyEffectItem)(nil),                // 42: oj.agent.StrategyEffectItem
+	(*QueryTeacherStrategyEffectListRsp)(nil), // 43: oj.agent.QueryTeacherStrategyEffectListRsp
+	(*PlanStep)(nil),                          // 44: oj.agent.PlanStep
+	(*StudentMisconception)(nil),              // 45: oj.agent.StudentMisconception
 }
 var file_agent_agent_proto_depIdxs = []int32{
 	11, // 0: oj.agent.SocraticAskRsp.session:type_name -> oj.agent.SocraticSession
@@ -4165,46 +4645,51 @@ var file_agent_agent_proto_depIdxs = []int32{
 	11, // 21: oj.agent.QueryTeacherSessionDetailRsp.session:type_name -> oj.agent.SocraticSession
 	12, // 22: oj.agent.QueryTeacherSessionDetailRsp.messages:type_name -> oj.agent.SocraticMessage
 	27, // 23: oj.agent.QueryTeacherSessionDetailRsp.effectTask:type_name -> oj.agent.TeacherSessionEffectTask
-	0,  // 24: oj.agent.TeacherSessionEffectTask.status:type_name -> oj.agent.EffectTaskStatus
-	30, // 25: oj.agent.QueryTeacherKnowledgeGapListRsp.items:type_name -> oj.agent.TeacherKnowledgeGapItem
-	14, // 26: oj.agent.TeacherKnowledgeGapItem.gap:type_name -> oj.agent.SocraticKnowledgeGap
-	37, // 27: oj.agent.QueryStudentWeeklyReportRsp.report:type_name -> oj.agent.StudentWeeklyReport
-	1,  // 28: oj.agent.StudentWeeklyWeakPoint.direction:type_name -> oj.agent.StudentTrendDirection
-	33, // 29: oj.agent.StudentWeeklyReport.overview:type_name -> oj.agent.StudentWeeklyOverview
-	34, // 30: oj.agent.StudentWeeklyReport.weakPoints:type_name -> oj.agent.StudentWeeklyWeakPoint
-	35, // 31: oj.agent.StudentWeeklyReport.trend:type_name -> oj.agent.StudentWeeklyTrendPoint
-	36, // 32: oj.agent.StudentWeeklyReport.concepts:type_name -> oj.agent.StudentWeeklyConceptItem
-	40, // 33: oj.agent.QueryStudentWeeklyReportListRsp.reports:type_name -> oj.agent.StudentWeeklyReportItem
-	33, // 34: oj.agent.StudentWeeklyReportItem.overview:type_name -> oj.agent.StudentWeeklyOverview
-	2,  // 35: oj.agent.AgentServer.SocraticAsk:input_type -> oj.agent.SocraticAskReq
-	5,  // 36: oj.agent.AgentServer.QuerySocraticSession:input_type -> oj.agent.QuerySocraticSessionReq
-	7,  // 37: oj.agent.AgentServer.QuerySocraticHistory:input_type -> oj.agent.QuerySocraticHistoryReq
-	9,  // 38: oj.agent.AgentServer.EndSession:input_type -> oj.agent.EndSessionReq
-	2,  // 39: oj.agent.AgentServer.SocraticAskStream:input_type -> oj.agent.SocraticAskReq
-	15, // 40: oj.agent.AgentServer.QueryKnowledgeGapList:input_type -> oj.agent.QueryKnowledgeGapListReq
-	31, // 41: oj.agent.AgentServer.QueryStudentWeeklyReport:input_type -> oj.agent.QueryStudentWeeklyReportReq
-	38, // 42: oj.agent.AgentServer.QueryStudentWeeklyReportList:input_type -> oj.agent.QueryStudentWeeklyReportListReq
-	17, // 43: oj.agent.AgentServer.QueryTeacherDashboard:input_type -> oj.agent.QueryTeacherDashboardReq
-	21, // 44: oj.agent.AgentServer.QueryTeacherSessionList:input_type -> oj.agent.QueryTeacherSessionListReq
-	25, // 45: oj.agent.AgentServer.QueryTeacherSessionDetail:input_type -> oj.agent.QueryTeacherSessionDetailReq
-	28, // 46: oj.agent.AgentServer.QueryTeacherKnowledgeGapList:input_type -> oj.agent.QueryTeacherKnowledgeGapListReq
-	3,  // 47: oj.agent.AgentServer.SocraticAsk:output_type -> oj.agent.SocraticAskRsp
-	6,  // 48: oj.agent.AgentServer.QuerySocraticSession:output_type -> oj.agent.QuerySocraticSessionRsp
-	8,  // 49: oj.agent.AgentServer.QuerySocraticHistory:output_type -> oj.agent.QuerySocraticHistoryRsp
-	10, // 50: oj.agent.AgentServer.EndSession:output_type -> oj.agent.EndSessionRsp
-	4,  // 51: oj.agent.AgentServer.SocraticAskStream:output_type -> oj.agent.SocraticAskChunk
-	16, // 52: oj.agent.AgentServer.QueryKnowledgeGapList:output_type -> oj.agent.QueryKnowledgeGapListRsp
-	32, // 53: oj.agent.AgentServer.QueryStudentWeeklyReport:output_type -> oj.agent.QueryStudentWeeklyReportRsp
-	39, // 54: oj.agent.AgentServer.QueryStudentWeeklyReportList:output_type -> oj.agent.QueryStudentWeeklyReportListRsp
-	18, // 55: oj.agent.AgentServer.QueryTeacherDashboard:output_type -> oj.agent.QueryTeacherDashboardRsp
-	22, // 56: oj.agent.AgentServer.QueryTeacherSessionList:output_type -> oj.agent.QueryTeacherSessionListRsp
-	26, // 57: oj.agent.AgentServer.QueryTeacherSessionDetail:output_type -> oj.agent.QueryTeacherSessionDetailRsp
-	29, // 58: oj.agent.AgentServer.QueryTeacherKnowledgeGapList:output_type -> oj.agent.QueryTeacherKnowledgeGapListRsp
-	47, // [47:59] is the sub-list for method output_type
-	35, // [35:47] is the sub-list for method input_type
-	35, // [35:35] is the sub-list for extension type_name
-	35, // [35:35] is the sub-list for extension extendee
-	0,  // [0:35] is the sub-list for field type_name
+	44, // 24: oj.agent.QueryTeacherSessionDetailRsp.planSteps:type_name -> oj.agent.PlanStep
+	45, // 25: oj.agent.QueryTeacherSessionDetailRsp.misconceptions:type_name -> oj.agent.StudentMisconception
+	0,  // 26: oj.agent.TeacherSessionEffectTask.status:type_name -> oj.agent.EffectTaskStatus
+	30, // 27: oj.agent.QueryTeacherKnowledgeGapListRsp.items:type_name -> oj.agent.TeacherKnowledgeGapItem
+	14, // 28: oj.agent.TeacherKnowledgeGapItem.gap:type_name -> oj.agent.SocraticKnowledgeGap
+	37, // 29: oj.agent.QueryStudentWeeklyReportRsp.report:type_name -> oj.agent.StudentWeeklyReport
+	1,  // 30: oj.agent.StudentWeeklyWeakPoint.direction:type_name -> oj.agent.StudentTrendDirection
+	33, // 31: oj.agent.StudentWeeklyReport.overview:type_name -> oj.agent.StudentWeeklyOverview
+	34, // 32: oj.agent.StudentWeeklyReport.weakPoints:type_name -> oj.agent.StudentWeeklyWeakPoint
+	35, // 33: oj.agent.StudentWeeklyReport.trend:type_name -> oj.agent.StudentWeeklyTrendPoint
+	36, // 34: oj.agent.StudentWeeklyReport.concepts:type_name -> oj.agent.StudentWeeklyConceptItem
+	40, // 35: oj.agent.QueryStudentWeeklyReportListRsp.reports:type_name -> oj.agent.StudentWeeklyReportItem
+	33, // 36: oj.agent.StudentWeeklyReportItem.overview:type_name -> oj.agent.StudentWeeklyOverview
+	42, // 37: oj.agent.QueryTeacherStrategyEffectListRsp.items:type_name -> oj.agent.StrategyEffectItem
+	2,  // 38: oj.agent.AgentServer.SocraticAsk:input_type -> oj.agent.SocraticAskReq
+	5,  // 39: oj.agent.AgentServer.QuerySocraticSession:input_type -> oj.agent.QuerySocraticSessionReq
+	7,  // 40: oj.agent.AgentServer.QuerySocraticHistory:input_type -> oj.agent.QuerySocraticHistoryReq
+	9,  // 41: oj.agent.AgentServer.EndSession:input_type -> oj.agent.EndSessionReq
+	2,  // 42: oj.agent.AgentServer.SocraticAskStream:input_type -> oj.agent.SocraticAskReq
+	15, // 43: oj.agent.AgentServer.QueryKnowledgeGapList:input_type -> oj.agent.QueryKnowledgeGapListReq
+	31, // 44: oj.agent.AgentServer.QueryStudentWeeklyReport:input_type -> oj.agent.QueryStudentWeeklyReportReq
+	38, // 45: oj.agent.AgentServer.QueryStudentWeeklyReportList:input_type -> oj.agent.QueryStudentWeeklyReportListReq
+	17, // 46: oj.agent.AgentServer.QueryTeacherDashboard:input_type -> oj.agent.QueryTeacherDashboardReq
+	21, // 47: oj.agent.AgentServer.QueryTeacherSessionList:input_type -> oj.agent.QueryTeacherSessionListReq
+	25, // 48: oj.agent.AgentServer.QueryTeacherSessionDetail:input_type -> oj.agent.QueryTeacherSessionDetailReq
+	28, // 49: oj.agent.AgentServer.QueryTeacherKnowledgeGapList:input_type -> oj.agent.QueryTeacherKnowledgeGapListReq
+	41, // 50: oj.agent.AgentServer.QueryTeacherStrategyEffectList:input_type -> oj.agent.QueryTeacherStrategyEffectListReq
+	3,  // 51: oj.agent.AgentServer.SocraticAsk:output_type -> oj.agent.SocraticAskRsp
+	6,  // 52: oj.agent.AgentServer.QuerySocraticSession:output_type -> oj.agent.QuerySocraticSessionRsp
+	8,  // 53: oj.agent.AgentServer.QuerySocraticHistory:output_type -> oj.agent.QuerySocraticHistoryRsp
+	10, // 54: oj.agent.AgentServer.EndSession:output_type -> oj.agent.EndSessionRsp
+	4,  // 55: oj.agent.AgentServer.SocraticAskStream:output_type -> oj.agent.SocraticAskChunk
+	16, // 56: oj.agent.AgentServer.QueryKnowledgeGapList:output_type -> oj.agent.QueryKnowledgeGapListRsp
+	32, // 57: oj.agent.AgentServer.QueryStudentWeeklyReport:output_type -> oj.agent.QueryStudentWeeklyReportRsp
+	39, // 58: oj.agent.AgentServer.QueryStudentWeeklyReportList:output_type -> oj.agent.QueryStudentWeeklyReportListRsp
+	18, // 59: oj.agent.AgentServer.QueryTeacherDashboard:output_type -> oj.agent.QueryTeacherDashboardRsp
+	22, // 60: oj.agent.AgentServer.QueryTeacherSessionList:output_type -> oj.agent.QueryTeacherSessionListRsp
+	26, // 61: oj.agent.AgentServer.QueryTeacherSessionDetail:output_type -> oj.agent.QueryTeacherSessionDetailRsp
+	29, // 62: oj.agent.AgentServer.QueryTeacherKnowledgeGapList:output_type -> oj.agent.QueryTeacherKnowledgeGapListRsp
+	43, // 63: oj.agent.AgentServer.QueryTeacherStrategyEffectList:output_type -> oj.agent.QueryTeacherStrategyEffectListRsp
+	51, // [51:64] is the sub-list for method output_type
+	38, // [38:51] is the sub-list for method input_type
+	38, // [38:38] is the sub-list for extension type_name
+	38, // [38:38] is the sub-list for extension extendee
+	0,  // [0:38] is the sub-list for field type_name
 }
 
 func init() { file_agent_agent_proto_init() }
@@ -4218,7 +4703,7 @@ func file_agent_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_agent_proto_rawDesc), len(file_agent_agent_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   39,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
