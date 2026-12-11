@@ -52,6 +52,7 @@ message SocraticAskRsp {
   string strategy = 7;                // 本轮使用的策略
   repeated KnowledgePoint knowledgePoints = 8; // 本轮涉及的知识点
   int32 guardrailPass = 9;            // 安全审查结果，0=失败 1=通过 2=已重写
+  string roles = 10;                  // 本轮回复参与的教学角色，逗号分隔（如 "socratic,code_reviewer,moderator"）；单角色模式为空串
 }
 
 message SocraticAskChunk {
@@ -67,6 +68,7 @@ message SocraticAskChunk {
   repeated KnowledgePoint knowledgePoints = 10; // 本轮涉及的知识点
   SocraticMessage agentMessage = 11; // 完整 Agent 回复，chunkType=1 时填充
   int32 guardrailPass = 12;          // 安全审查结果，0=失败 1=通过 2=已重写
+  string roles = 13;                 // 本轮回复参与的教学角色，逗号分隔；单角色模式为空串
 }
 
 message QuerySocraticSessionReq {
